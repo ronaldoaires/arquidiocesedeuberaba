@@ -7,6 +7,7 @@ use App\Models\Article;
 use App\Models\Award;
 use App\Models\Gallery;
 use App\Models\InstituteCategory;
+use App\Models\MapEvent;
 use App\Models\NewsItem;
 use App\Models\Slide;
 use App\Services\VideoFeed;
@@ -27,6 +28,7 @@ class HomeController extends Controller
             'videos' => app(VideoFeed::class)->get()->take(4),
             'instituteCategories' => $ready ? InstituteCategory::published()->orderBy('id')->get() : collect(),
             'awards' => $ready ? Award::published()->orderBy('name')->get() : collect(),
+            'mapEvents' => Schema::hasTable('map_events') ? MapEvent::published()->orderByDesc('is_featured')->orderBy('starts_at')->limit(30)->get() : collect(),
         ]);
     }
 }

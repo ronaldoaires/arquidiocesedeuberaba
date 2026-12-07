@@ -10,14 +10,18 @@ use App\Filament\Resources\NewsletterCampaigns\Pages\NewsletterDeliveryHistory;
 use App\Filament\Resources\NewsletterCampaigns\Pages\ReviewNewsletterCampaign;
 use App\Models\NewsletterCampaign;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ReplicateAction;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\IconSize;
+use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class NewsletterCampaignResource extends Resource
@@ -59,17 +63,26 @@ class NewsletterCampaignResource extends Resource
             TextColumn::make('dispatched_at')->label('Envio confirmado em')->dateTime('d/m/Y H:i')->sortable(),
             TextColumn::make('updated_at')->label('Atualizada em')->dateTime('d/m/Y H:i')->sortable(),
         ])->recordActions([
-            EditAction::make()->label('Editar')->url(fn (NewsletterCampaign $record): string => static::getUrl('edit', ['record' => $record])),
-            CampaignActions::preview(),
-            CampaignActions::sendTest()->visible(fn (NewsletterCampaign $record): bool => ! $record->dispatched_at),
-            Action::make('review')->label('Revisar envio')->visible(fn (NewsletterCampaign $record): bool => ! $record->dispatched_at)
+            EditAction::make()->label('Editar')->iconButton()->size(Size::ExtraLarge)->iconSize(IconSize::ExtraLarge)->tooltip('Editar')
+                ->url(fn (NewsletterCampaign $record): string => static::getUrl('edit', ['record' => $record])),
+            CampaignActions::preview()->icon('heroicon-o-eye')->iconButton()->size(Size::ExtraLarge)->iconSize(IconSize::ExtraLarge)->tooltip('Pré-visualizar'),
+            CampaignActions::sendTest()->icon('heroicon-o-paper-airplane')->iconButton()->size(Size::ExtraLarge)->iconSize(IconSize::ExtraLarge)->tooltip('Enviar teste para mim')
+                ->visible(fn (NewsletterCampaign $record): bool => ! $record->dispatched_at),
+            Action::make('review')->label('Revisar envio')->icon('heroicon-o-clipboard-document-check')->iconButton()->size(Size::ExtraLarge)->iconSize(IconSize::ExtraLarge)->tooltip('Revisar envio')
+                ->visible(fn (NewsletterCampaign $record): bool => ! $record->dispatched_at)
                 ->url(fn (NewsletterCampaign $record): string => static::getUrl('review', ['record' => $record])),
-            Action::make('history')->label('Histórico')->visible(fn (NewsletterCampaign $record): bool => (bool) $record->dispatched_at)
+            Action::make('history')->label('Histórico')->icon('heroicon-o-clock')->iconButton()->size(Size::ExtraLarge)->iconSize(IconSize::ExtraLarge)->tooltip('Histórico')->visible(fn (NewsletterCampaign $record): bool => (bool) $record->dispatched_at)
                 ->url(fn (NewsletterCampaign $record): string => static::getUrl('history', ['record' => $record])),
-            ReplicateAction::make()->excludeAttributes(NewsletterCampaign::DISPATCH_FIELDS)->label('Duplicar')->modalHeading('Duplicar campanha')->modalSubmitActionLabel('Duplicar')
+            ReplicateAction::make()->excludeAttributes(NewsletterCampaign::DISPATCH_FIELDS)->label('Duplicar')->iconButton()->size(Size::ExtraLarge)->iconSize(IconSize::ExtraLarge)->tooltip('Duplicar')->modalHeading('Duplicar campanha')->modalSubmitActionLabel('Duplicar')
                 ->beforeReplicaSaved(function (NewsletterCampaign $replica): void {
                     $replica->subject = Str::limit('Cópia de '.$replica->subject, 255, '');
                 })->successNotificationTitle('Rascunho duplicado'),
+            DeleteAction::make()->label('Excluir')->iconButton()->size(Size::ExtraLarge)->iconSize(IconSize::ExtraLarge)->tooltip('Excluir')
+                ->using(fn (NewsletterCampaign $record): bool => DB::transaction(function () use ($record): bool {
+                    $campaign = NewsletterCampaign::lockForUpdate()->findOrFail($record->id);
+
+                    return $campaign->delete();
+                })),
         ])->defaultSort('updated_at', 'desc')->emptyStateHeading('Nenhuma campanha cadastrada');
     }
 

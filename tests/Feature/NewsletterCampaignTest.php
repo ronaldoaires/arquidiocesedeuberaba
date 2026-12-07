@@ -22,6 +22,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +41,16 @@ it('opens campaigns first and links both newsletter lists without a menu icon', 
     $this->get(NewsletterCampaignResource::getUrl())->assertOk()->assertSee('Nova campanha')->assertSee(NewsletterSubscriberResource::getUrl());
     $this->get(NewsletterSubscriberResource::getUrl())->assertOk()->assertSee(NewsletterCampaignResource::getUrl());
     $this->get(NewsletterCampaignResource::getUrl('create'))->assertOk()->assertSee('Adicionar conteúdo do site');
+});
+
+it('shows campaign shortcuts as icon buttons with Portuguese tooltips', function (): void {
+    $actions = collect(Livewire::test(ListNewsletterCampaigns::class)->instance()->getTable()->getRecordActions())
+        ->keyBy(fn ($action): string => $action->getName());
+
+    foreach (['edit' => 'Editar', 'preview' => 'Pré-visualizar', 'sendTest' => 'Enviar teste para mim', 'review' => 'Revisar envio', 'history' => 'Histórico', 'replicate' => 'Duplicar', 'delete' => 'Excluir'] as $name => $tooltip) {
+        expect($actions[$name]->isIconButton())->toBeTrue()
+            ->and($actions[$name]->getTooltip())->toBe($tooltip);
+    }
 });
 
 it('saves an editorial draft with an attachment and edits its mixed content order', function (): void {
@@ -68,6 +79,29 @@ it('saves an editorial draft with an attachment and edits its mixed content orde
     $attachments = Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getAttachments();
     expect($attachments)->toHaveCount(1)->and($attachments[0]->getFilename())->toBe('convite.png')
         ->and($attachments[0]->getBody())->toBe($png);
+});
+
+it('saves selected recipients and rejects unconfirmed or inactive subscribers', function (): void {
+    $selected = NewsletterSubscriber::factory()->create(['name' => 'Maria', 'status' => 'active', 'verified_at' => now()]);
+    $inactive = NewsletterSubscriber::factory()->create(['status' => 'unsubscribed', 'verified_at' => now()]);
+    $unconfirmed = NewsletterSubscriber::factory()->create(['status' => 'active', 'verified_at' => null]);
+
+    $this->get(NewsletterCampaignResource::getUrl('create'))->assertOk()
+        ->assertSee('Deixe vazio para enviar a todos os inscritos ativos com e-mail confirmado.');
+
+    Livewire::test(CreateNewsletterCampaign::class)->fillForm([
+        'subject' => 'Boletim dirigido', 'body_html' => '<p>Mensagem</p>', 'recipient_ids' => [$inactive->id],
+    ])->call('create')->assertHasFormErrors(['recipient_ids']);
+
+    Livewire::test(CreateNewsletterCampaign::class)->fillForm([
+        'subject' => 'Boletim dirigido', 'body_html' => '<p>Mensagem</p>', 'recipient_ids' => [$unconfirmed->id],
+    ])->call('create')->assertHasFormErrors(['recipient_ids']);
+
+    Livewire::test(CreateNewsletterCampaign::class)->fillForm([
+        'subject' => 'Boletim dirigido', 'body_html' => '<p>Mensagem</p>', 'recipient_ids' => [$selected->id],
+    ])->call('create')->assertHasNoFormErrors();
+
+    expect(NewsletterCampaign::sole()->recipient_ids)->toBe([$selected->id]);
 });
 
 it('supports a plain announcement, preview, duplication and a test addressed only to the admin', function (): void {
@@ -154,6 +188,38 @@ it('preserves shared private files when a duplicated draft removes its attachmen
     Storage::disk('local')->assertExists($path);
     $message = new NewsletterCampaignMail($source);
     expect($message->attachments())->toHaveCount(1);
+});
+
+it('deletes only a draft and keeps attachments still used by another campaign', function (): void {
+    Storage::fake('local');
+    $path = 'newsletter/attachments/edition.pdf';
+    Storage::disk('local')->put($path, 'newsletter PDF');
+    $draft = NewsletterCampaign::factory()->create(['attachments' => [$path]]);
+    $other = NewsletterCampaign::factory()->create(['attachments' => [$path]]);
+
+    Livewire::test(ListNewsletterCampaigns::class)->callAction(TestAction::make('delete')->table($draft));
+
+    expect(NewsletterCampaign::find($draft->id))->toBeNull()
+        ->and(NewsletterCampaign::find($other->id))->not->toBeNull();
+    Storage::disk('local')->assertExists($path);
+});
+
+it('deletes a campaign with confirmed dispatch and its delivery history', function (): void {
+    $campaign = NewsletterCampaign::factory()->create(['dispatched_at' => now()]);
+    $subscriber = NewsletterSubscriber::factory()->create();
+    DB::table('newsletter_deliveries')->insert([
+        'newsletter_campaign_id' => $campaign->id,
+        'newsletter_subscriber_id' => $subscriber->id,
+        'email' => $subscriber->email,
+        'subscription_key' => $subscriber->link_key,
+        'status' => 'accepted',
+    ]);
+
+    Livewire::test(ListNewsletterCampaigns::class)
+        ->callAction(TestAction::make('delete')->table($campaign));
+
+    expect($campaign->fresh())->toBeNull()
+        ->and($campaign->deliveries()->count())->toBe(0);
 });
 
 it('selects newspapers parishes and institutes together and renders their public links in order', function (): void {

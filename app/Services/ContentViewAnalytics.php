@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Filament\Resources\Events\EventResource;
 use App\Filament\Support\ContentResource;
 use App\Support\ContentRegistry;
 use Carbon\CarbonImmutable;
@@ -14,7 +15,9 @@ class ContentViewAnalytics
 
     public function labels(): array
     {
-        return collect(ContentDashboard::MODULE_ORDER)->mapWithKeys(fn (string $source): array => [$source => ContentRegistry::get($source)['label']])->all();
+        return collect(ContentDashboard::MODULE_ORDER)->mapWithKeys(fn (string $source): array => [
+            $source => $source === 'evento' ? EventResource::getPluralModelLabel() : ContentRegistry::get($source)['label'],
+        ])->all();
     }
 
     public function availability(): array

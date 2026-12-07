@@ -1,4 +1,5 @@
 import './file-preview.js';
+import './event-map.js';
 
 document.querySelectorAll('[data-carousel]').forEach((carousel) => {
     const slides = [...carousel.querySelectorAll('[data-slide]')];

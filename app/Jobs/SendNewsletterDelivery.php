@@ -31,7 +31,10 @@ class SendNewsletterDelivery implements ShouldQueue
 
     public function handle(): void
     {
-        $delivery = NewsletterDelivery::findOrFail($this->deliveryId);
+        $delivery = NewsletterDelivery::find($this->deliveryId);
+        if (! $delivery) {
+            return;
+        }
         if ($delivery->status !== 'pending') {
             if ($delivery->status === 'sending' && $this->attempts() > 1) {
                 $this->finish($delivery, 'unknown', 'O processamento foi interrompido sem confirmação do serviço.');
@@ -42,6 +45,9 @@ class SendNewsletterDelivery implements ShouldQueue
         }
 
         $campaign = $delivery->campaign;
+        if (! $campaign) {
+            return;
+        }
         try {
             $expected = $campaign->attachment_hashes ?? [];
             ksort($expected);

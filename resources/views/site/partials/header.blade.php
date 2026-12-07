@@ -49,6 +49,7 @@
                 @include('site.partials.page-menu', ['group'=>'clero'])
             </div></details>
             <a href="{{ url('paroquias') }}">Paróquias</a>
+            <a href="{{ route('site.map-events.index') }}">Eventos</a>
             <details class="nav-dropdown" data-menu="deaneries" data-hover-menu><summary>Foranias Pastorais</summary><div class="nav-panel">
                 @foreach($menus['paroquia_forania'] as $deanery)<a href="{{ url('foranias/'.$deanery->slug) }}">{{ $deanery->name }}</a>@endforeach
             </div></details>

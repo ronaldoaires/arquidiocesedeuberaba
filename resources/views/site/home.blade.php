@@ -15,6 +15,40 @@
         <a href="{{ str_starts_with($path,'#')?$path:url($path) }}" @if(str_starts_with($path,'#')) data-open-drawer aria-controls="institute-drawer" @endif class="quick-card" style="background-image:url('{{ asset('assets/site/'.$image) }}')"><span>{{ $label }}</span></a>
     @endforeach
 </div></section>
+@push('styles')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+@endpush
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+@endpush
+<section class="bg-[#f8f9fa] py-14" aria-labelledby="map-events-heading" data-event-map data-nearby-url="{{ route('site.map-events.nearby') }}">
+    <div class="site-container">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-5">
+            <div>
+                <h2 id="map-events-heading" class="section-title">Eventos</h2>
+                <p class="mt-3 max-w-2xl text-base text-[#495057]">Veja os próximos eventos e escolha um marcador para abrir os detalhes.</p>
+            </div>
+            <a href="{{ route('site.map-events.index') }}" class="solid-red-button inline-flex min-h-11 items-center gap-2 px-5 py-2.5">Ver todos os eventos</a>
+        </div>
+        <div class="grid overflow-hidden rounded-lg border border-[#dee2e6] bg-white lg:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)]">
+            <div class="relative min-h-[380px] bg-[#e9ecef]">
+                <div data-event-map-canvas class="h-[420px] w-full lg:h-[500px]" aria-label="Mapa dos próximos eventos"></div>
+            </div>
+            <div class="flex min-h-0 flex-col border-t border-[#dee2e6] lg:border-t-0 lg:border-l">
+                <div class="border-b border-[#dee2e6] p-5">
+                    <h3 class="text-xl font-bold text-[#212529]">Próximos eventos</h3>
+                    <p class="mt-1 text-sm text-[#6c757d]">Ativos e ainda não encerrados</p>
+                    <button type="button" data-use-location class="outline-red-button mt-4 inline-flex min-h-11 items-center gap-2 px-4 py-2"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Ver perto de mim</button>
+                    <p data-location-status role="status" class="mt-2 text-sm text-[#495057]" aria-live="polite">A localização só é solicitada se você escolher esta opção.</p>
+                </div>
+                <ol data-event-map-list class="max-h-[330px] flex-1 overflow-y-auto lg:max-h-[338px]">
+                    @include('site.map-events.partials.compact-list', ['events' => $mapEvents, 'distances' => []])
+                </ol>
+                <a href="{{ route('site.map-events.index') }}" class="border-t border-[#dee2e6] px-5 py-4 font-bold text-brand-red hover:bg-[#f8f9fa]">Explorar a lista completa</a>
+            </div>
+        </div>
+    </div>
+</section>
 <dialog id="institute-drawer" class="institute-drawer"><div class="flex items-center justify-between gap-4 p-4"><h2 id="institute-drawer-title" class="text-xl">Ordens e Congregações</h2><button data-close-drawer aria-label="Fechar ordens e congregações" class="cursor-pointer p-2 text-xl">×</button></div><div class="p-4">@foreach($instituteCategories as $category)<a class="block border-b border-[#dee2e6] px-4 py-2" href="{{ url('institutos/'.$category->slug) }}">{{ $category->title }}</a>@endforeach</div></dialog>
 <section class="site-container grid gap-6 py-12 lg:grid-cols-3">
     <a href="{{ url('artigos-dom-paulo') }}" class="relative self-start"><img src="{{ asset('assets/site/capa-dom-paulo.png') }}" class="w-full rounded-md" alt="Dom Paulo Mendes Peixoto"><span class="bishop-caption">Veja todos os artigos de Dom Paulo Mendes Peixoto</span></a>

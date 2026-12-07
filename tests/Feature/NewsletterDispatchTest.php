@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
@@ -69,6 +70,56 @@ it('reviews and queues only confirmed recipients, staggers batches and makes dup
     Livewire::test(ListNewsletterCampaigns::class)->callAction(TestAction::make('replicate')->table($campaign));
     $copy = NewsletterCampaign::whereKeyNot($campaign->id)->sole();
     expect($copy->dispatched_at)->toBeNull()->and($copy->dispatch_html)->toBeNull()->and($copy->deliveries()->count())->toBe(0);
+});
+
+it('queues only selected subscribers and keeps an empty selection as the full audience', function (): void {
+    $selected = confirmedNewsletterSubscriber();
+    $other = confirmedNewsletterSubscriber();
+    $campaign = NewsletterCampaign::factory()->create(['recipient_ids' => [$selected->id]]);
+
+    $review = app(CampaignDispatch::class)->review($campaign);
+    expect($review['count'])->toBe(1);
+    app(CampaignDispatch::class)->confirm($campaign->id, $review['fingerprint']);
+    expect($campaign->deliveries()->pluck('newsletter_subscriber_id')->all())->toBe([$selected->id]);
+
+    $broadcast = NewsletterCampaign::factory()->create(['recipient_ids' => []]);
+    $review = app(CampaignDispatch::class)->review($broadcast);
+    expect($review['count'])->toBe(2);
+    app(CampaignDispatch::class)->confirm($broadcast->id, $review['fingerprint']);
+    expect($broadcast->deliveries()->pluck('newsletter_subscriber_id')->sort()->values()->all())->toBe([$selected->id, $other->id]);
+});
+
+it('stops confirmation when a selected subscriber is no longer eligible', function (): void {
+    $selected = confirmedNewsletterSubscriber();
+    $campaign = NewsletterCampaign::factory()->create(['recipient_ids' => [$selected->id]]);
+    $review = app(CampaignDispatch::class)->review($campaign);
+    $selected->forceFill(['status' => 'unsubscribed'])->save();
+
+    expect(fn () => app(CampaignDispatch::class)->confirm($campaign->id, $review['fingerprint']))
+        ->toThrow(ValidationException::class);
+    expect($campaign->fresh()->dispatched_at)->toBeNull()
+        ->and($campaign->deliveries()->count())->toBe(0);
+});
+
+it('discards queued deliveries after their campaign is deleted', function (): void {
+    confirmedNewsletterSubscriber();
+    $campaign = NewsletterCampaign::factory()->create();
+    queueNewsletterEdition($campaign);
+
+    Livewire::test(ListNewsletterCampaigns::class)
+        ->callAction(TestAction::make('delete')->table($campaign));
+
+    expect($campaign->fresh())->toBeNull()
+        ->and(DB::table('newsletter_deliveries')->count())->toBe(0);
+
+    $this->artisan('queue:work', [
+        'connection' => 'database', '--queue' => 'newsletter', '--stop-when-empty' => true,
+        '--max-jobs' => 25, '--max-time' => 50, '--tries' => 3, '--timeout' => 40,
+    ])->assertSuccessful();
+
+    expect(Mail::mailer()->getSymfonyTransport()->messages())->toHaveCount(0)
+        ->and(DB::table('jobs')->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
 });
 
 it('requires a new review for changes and leaves empty audiences as drafts', function (): void {

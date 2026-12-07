@@ -17,10 +17,13 @@ class CampaignDispatch
     public function review(NewsletterCampaign $campaign): array
     {
         $html = (new NewsletterCampaignMail($campaign))->render();
-        $count = $this->audience()->count();
+        $count = $this->audience($campaign)->count();
+        if (filled($campaign->recipient_ids) && $count !== count($campaign->recipient_ids)) {
+            throw ValidationException::withMessages(['audience' => 'Um destinatário selecionado deixou de estar ativo ou confirmado. Edite a campanha e revise a seleção.']);
+        }
         $hashes = CampaignAttachments::hashes($campaign);
         $mailer = config('mail.default');
-        $fingerprint = hash('sha256', serialize([$campaign->subject, $html, $hashes, $campaign->attachment_names, $count, $mailer]));
+        $fingerprint = hash('sha256', serialize([$campaign->subject, $html, $hashes, $campaign->attachment_names, $campaign->recipient_ids, $count, $mailer]));
 
         return compact('html', 'count', 'hashes', 'mailer', 'fingerprint');
     }
@@ -47,7 +50,7 @@ class CampaignDispatch
 
             DB::table('newsletter_deliveries')->insertUsing(
                 ['newsletter_campaign_id', 'newsletter_subscriber_id', 'email', 'subscription_key'],
-                $this->audience()->selectRaw('?, id, email, link_key', [$campaignId])->toBase(),
+                $this->audience($campaign)->selectRaw('?, id, email, link_key', [$campaignId])->toBase(),
             );
             if ($campaign->deliveries()->count() !== $review['count']) {
                 throw $this->changedReview();
@@ -95,9 +98,14 @@ class CampaignDispatch
         $queue->bulk($jobs, queue: SendNewsletterDelivery::QUEUE_NAME);
     }
 
-    private function audience(): Builder
+    private function audience(NewsletterCampaign $campaign): Builder
     {
-        return NewsletterSubscriber::where('status', NewsletterSubscriber::ACTIVE)->whereNotNull('verified_at');
+        $audience = NewsletterSubscriber::where('status', NewsletterSubscriber::ACTIVE)->whereNotNull('verified_at');
+        if (filled($campaign->recipient_ids)) {
+            $audience->whereKey($campaign->recipient_ids);
+        }
+
+        return $audience;
     }
 
     private function changedReview(): ValidationException

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ContentModel;
+use App\Models\MapEvent;
 use App\Support\ContentRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -191,6 +192,14 @@ class MediaLifecycle
                 foreach ($this->paths($record->getAttributes()) as $path) {
                     unset($candidates[$this->referenceKey($this->originalPath($path))]);
                 }
+            }
+            if (! $candidates) {
+                return;
+            }
+        }
+        foreach (MapEvent::query()->select(['cover_path', 'description'])->cursor() as $event) {
+            foreach ($this->paths($event->getAttributes()) as $path) {
+                unset($candidates[$this->referenceKey($this->originalPath($path))]);
             }
             if (! $candidates) {
                 return;

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ isset($title) ? $title.' - ' : '' }}Arquidiocese de Uberaba</title>
-    <meta name="description" content="{{ isset($record) ? Str::limit(strip_tags($record->body_html ?? ''), 160) : strip_tags($settings?->description ?? 'Arquidiocese de Uberaba') }}">
+    <meta name="description" content="{{ isset($record) ? Str::limit(strip_tags($record->body_html ?? $record->description ?? ''), 160) : strip_tags($settings?->description ?? 'Arquidiocese de Uberaba') }}">
     <link rel="canonical" href="{{ url()->current() }}">
     <meta property="og:title" content="{{ $title ?? 'Arquidiocese de Uberaba' }}">
     <meta property="og:url" content="{{ url()->current() }}">
@@ -14,6 +14,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Alata&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+    @stack('styles')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-white text-[#646464] antialiased" style="--hero-image:url('{{ asset('assets/site/bg-slide.jpg') }}');--quick-image:url('{{ asset('assets/site/bg-acesso-rapido.webp') }}');--radio-image:url('{{ asset('assets/site/bg-radios.webp') }}');--media-image:url('{{ asset('assets/site/bg-midias.jpg') }}')">
@@ -51,6 +52,8 @@
 @if($isProtectedPage)
     <script src="{{ asset('js/content-protection.js') }}?v=2" defer></script>
 @endif
+
+@stack('scripts')
 
 </body>
 </html>

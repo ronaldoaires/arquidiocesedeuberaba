@@ -12,7 +12,7 @@ class NewsletterCampaign extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['subject', 'body_html', 'content_keys', 'attachments', 'attachment_names'];
+    protected $fillable = ['subject', 'body_html', 'content_keys', 'attachments', 'attachment_names', 'recipient_ids'];
 
     public const DISPATCH_FIELDS = ['dispatch_html', 'dispatch_mailer', 'attachment_hashes', 'dispatched_at', 'completed_at'];
 
@@ -23,7 +23,7 @@ class NewsletterCampaign extends Model
 
     protected function casts(): array
     {
-        return ['content_keys' => 'array', 'attachments' => 'array', 'attachment_names' => 'array', 'dispatched_at' => 'datetime', 'completed_at' => 'datetime', 'attachment_hashes' => 'array'];
+        return ['content_keys' => 'array', 'attachments' => 'array', 'attachment_names' => 'array', 'recipient_ids' => 'array', 'dispatched_at' => 'datetime', 'completed_at' => 'datetime', 'attachment_hashes' => 'array'];
     }
 
     protected static function booted(): void
@@ -32,6 +32,12 @@ class NewsletterCampaign extends Model
             $removed = array_diff($campaign->getOriginal('attachments') ?? [], $campaign->attachments ?? []);
             if ($removed) {
                 DB::afterCommit(fn () => CampaignAttachments::removeUnused($removed));
+            }
+        });
+        static::deleted(function (self $campaign): void {
+            $attachments = $campaign->attachments ?? [];
+            if ($attachments) {
+                DB::afterCommit(fn () => CampaignAttachments::removeUnused($attachments));
             }
         });
     }

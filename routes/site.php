@@ -3,6 +3,7 @@
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\ContentController;
 use App\Http\Controllers\Site\HomeController;
+use App\Http\Controllers\Site\MapEventController;
 use App\Http\Controllers\Site\NewspaperFileController;
 use App\Http\Controllers\Site\PastoralDownloadController;
 use App\Http\Controllers\Site\SearchController;
@@ -25,6 +26,9 @@ Route::name('site.')->group(function (): void {
     }
     Route::get('/agenda/{month}/{year}', [ContentController::class, 'agenda'])->whereNumber(['month', 'year'])->name('agenda.month');
     Route::get('/agenda/{year?}', [ContentController::class, 'agenda'])->whereNumber('year')->name('agenda');
+    Route::get('/eventos', [MapEventController::class, 'index'])->name('map-events.index');
+    Route::get('/eventos/proximos', [MapEventController::class, 'nearby'])->name('map-events.nearby');
+    Route::get('/eventos/{slug}', [MapEventController::class, 'show'])->name('map-events.show');
     foreach ([
         'pagina/categoria' => ['pagina', 'pagina_categoria', 'category_id'],
         'categoria/noticias' => ['noticia', 'noticia_categoria', 'category_id'],

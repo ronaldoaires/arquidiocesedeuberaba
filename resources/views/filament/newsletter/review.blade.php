@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     <x-filament::section>
         <x-slot name="heading">{{ $record->subject }}</x-slot>
-        <p><strong>Destinatários:</strong> {{ number_format($recipientCount, 0, ',', '.') }} inscrito(s) ativo(s) com e-mail confirmado.</p>
+        <p><strong>Destinatários:</strong> {{ number_format($recipientCount, 0, ',', '.') }} {{ filled($record->recipient_ids) ? 'inscrito(s) selecionado(s)' : 'inscrito(s) ativo(s) com e-mail confirmado' }}.</p>
         <p><strong>Anexos:</strong>
             {{ collect($record->attachments)->map(fn ($path) => $record->attachment_names[$path] ?? basename($path))->implode(', ') ?: 'Nenhum' }}
         </p>

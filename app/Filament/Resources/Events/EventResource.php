@@ -12,6 +12,16 @@ class EventResource extends ContentResource
 
     public static string $sourceTable = 'evento';
 
+    public static function getNavigationLabel(): string
+    {
+        return 'Agenda';
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return 'Agenda';
+    }
+
     public static function getPages(): array
     {
         return ['index' => ManageEvents::route('/')];
