@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MapEventController extends Controller
 {
@@ -79,9 +80,13 @@ class MapEventController extends Controller
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View
     {
         $record = MapEvent::published()->where('slug', $slug)->firstOrFail();
+        if ($request->isMethod('GET') && config('migration.record_visits', true)) {
+            DB::table('map_events')->where('id', $record->id)->increment('visits');
+        }
+
         $latitude = (float) $record->latitude;
         $longitude = (float) $record->longitude;
         $mapEmbedUrl = 'https://www.openstreetmap.org/export/embed.html?'.http_build_query([

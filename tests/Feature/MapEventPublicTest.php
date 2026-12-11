@@ -52,6 +52,31 @@ it('opens a map event detail and hides it after the finish or deactivation', fun
     $this->get($event->public_url)->assertNotFound();
 });
 
+it('counts public detail GET requests without counting lists or HEAD requests', function (): void {
+    config(['migration.record_visits' => true]);
+    $event = MapEvent::factory()->create(['title' => 'Evento visitado']);
+    expect($event->fresh()->visits)->toBe(0);
+
+    $this->get(route('site.home'))->assertOk();
+    $this->get(route('site.map-events.index'))->assertOk();
+    $this->getJson(route('site.map-events.nearby', ['latitude' => -19.75, 'longitude' => -47.93]))->assertOk();
+    $this->get(route('site.sitemap'))->assertOk();
+    $this->head($event->public_url)->assertOk();
+    expect($event->fresh()->visits)->toBe(0);
+
+    $this->get($event->public_url)->assertOk()->assertDontSee('Visualizações');
+    $this->get($event->public_url)->assertOk();
+    expect($event->fresh()->visits)->toBe(2);
+
+    config(['migration.record_visits' => false]);
+    $this->get($event->public_url)->assertOk();
+    expect($event->fresh()->visits)->toBe(2);
+
+    $event->update(['is_active' => false]);
+    $this->get($event->public_url)->assertNotFound();
+    expect($event->fresh()->visits)->toBe(2);
+});
+
 it('shows permanent events without dates and hides them when deactivated', function (): void {
     $record = MapEvent::factory()->create([
         'title' => 'Atendimento permanente',

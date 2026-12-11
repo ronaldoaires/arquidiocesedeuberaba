@@ -25,6 +25,7 @@ class MapEventsTable
             ImageColumn::make('cover_path')->label('Imagem')->disk('public')->visibility('public')->imageHeight(48),
             TextColumn::make('title')->label('Título')->searchable()->sortable()->wrap(),
             TextColumn::make('city')->label('Cidade')->searchable()->sortable(),
+            TextColumn::make('visits')->label('Visualizações')->numeric(decimalPlaces: 0, locale: 'pt_BR')->sortable(),
             TextColumn::make('starts_at')->label('Início')->state(fn (MapEvent $record): string => $record->is_permanent ? 'Permanente' : $record->starts_at?->format('d/m/Y H:i') ?? '')->sortable(),
             TextColumn::make('ends_at')->label('Fim')->state(fn (MapEvent $record): string => $record->is_permanent ? 'Sem data final' : $record->ends_at?->format('d/m/Y H:i') ?? '')->sortable(),
             TextColumn::make('schedule_label')->label('Programação')

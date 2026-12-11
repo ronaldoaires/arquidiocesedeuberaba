@@ -4,6 +4,7 @@ use App\Filament\Resources\Events\EventResource;
 use App\Filament\Resources\MapEvents\MapEventResource;
 use App\Filament\Resources\MapEvents\Pages\CreateMapEvent;
 use App\Filament\Resources\MapEvents\Pages\EditMapEvent;
+use App\Filament\Resources\MapEvents\Pages\ListMapEvents;
 use App\Filament\Support\PreservingRichEditor;
 use App\Models\Article;
 use App\Models\Event;
@@ -40,6 +41,23 @@ it('shows Agenda and Eventos as separate admin modules with the shared rich edit
     expect($editor)->toBeInstanceOf(PreservingRichEditor::class)
         ->and($editor->hasResizableImages())->toBeTrue()
         ->and($editor->getFileAttachmentsDirectory())->toBe('editor/map-events');
+});
+
+it('shows sortable visit totals only in the map event listing', function (): void {
+    $popular = MapEvent::factory()->create(['title' => 'Evento popular']);
+    $recent = MapEvent::factory()->create(['title' => 'Evento recente']);
+    $popular->newQuery()->whereKey($popular->id)->update(['visits' => 1234]);
+
+    Livewire::test(ListMapEvents::class)
+        ->assertTableColumnExists('visits')
+        ->assertTableColumnStateSet('visits', 1234, $popular)
+        ->assertTableColumnStateSet('visits', 0, $recent)
+        ->assertSee('1.234')
+        ->sortTable('visits', 'desc')
+        ->assertCanSeeTableRecords([$popular, $recent], inOrder: true);
+
+    Livewire::test(EditMapEvent::class, ['record' => $popular->id])
+        ->assertFormFieldDoesNotExist('visits');
 });
 
 it('creates a separate event from a copied coordinate pair', function (): void {

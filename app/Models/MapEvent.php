@@ -111,6 +111,7 @@ class MapEvent extends Model
             'ends_at' => 'datetime',
             'is_permanent' => 'boolean',
             'weekly_schedule' => 'array',
+            'visits' => 'integer',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
         ];
