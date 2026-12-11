@@ -6,7 +6,7 @@
         <div class="mt-5 flex flex-wrap items-end justify-between gap-5">
             <div>
                 <h1 class="section-title">Eventos</h1>
-                <p class="mt-3 max-w-2xl text-[#495057]">Encontre eventos culturais, religiosos, esportivos e de outros tipos. A lista mostra apenas eventos ativos que ainda não terminaram.</p>
+                <p class="mt-3 max-w-2xl text-[#495057]">Encontre eventos culturais, religiosos, esportivos e de outros tipos. A lista mostra eventos ativos, permanentes ou ainda não encerrados.</p>
             </div>
             <button type="button" data-nearby-list class="outline-red-button inline-flex min-h-11 items-center gap-2 px-4 py-2"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Ordenar por proximidade</button>
         </div>
@@ -31,7 +31,7 @@
                             @else<div class="flex aspect-[16/9] items-center justify-center bg-[#e9ecef] text-4xl text-brand-red" aria-hidden="true"><i class="fa-regular fa-calendar-days"></i></div>@endif
                         </a>
                         <div class="flex flex-1 flex-col p-5">
-                            <p class="flex flex-wrap items-center gap-2 text-sm text-[#6c757d]"><time datetime="{{ $event->starts_at->toIso8601String() }}">{{ $event->starts_at->locale('pt_BR')->translatedFormat('d M Y, H:i') }}</time>@if($event->is_featured)<span class="rounded bg-[#fff3cd] px-2 py-0.5 text-xs font-bold text-[#664d03]">Destaque</span>@endif</p>
+                            <p class="flex flex-wrap items-center gap-2 text-sm text-[#6c757d]">@if($event->is_permanent){{ $event->schedule_label }}@else<time datetime="{{ $event->starts_at->toIso8601String() }}">{{ $event->schedule_label }}</time>@endif @if($event->is_featured)<span class="rounded bg-[#fff3cd] px-2 py-0.5 text-xs font-bold text-[#664d03]">Destaque</span>@endif</p>
                             <h2 class="mt-2 text-xl font-bold leading-snug text-[#212529]"><a href="{{ $event->public_url }}" class="hover:text-brand-red">{{ $event->title }}</a></h2>
                             <p class="mt-3 text-sm text-[#495057]"><i class="fa-solid fa-location-dot mr-1 text-brand-red" aria-hidden="true"></i>{{ $event->venue_name ? $event->venue_name.', ' : '' }}{{ $event->city }}/{{ $event->state }}</p>
                             @if(isset($distances[$event->id]))<p class="mt-2 text-sm font-bold text-brand-blue">A cerca de {{ number_format($distances[$event->id], 0, ',', '.') }} km de você</p>@endif

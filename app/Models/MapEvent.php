@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
-#[Fillable(['title', 'organizer_name', 'category', 'description', 'cover_path', 'starts_at', 'ends_at', 'venue_name', 'address', 'city', 'state', 'latitude', 'longitude', 'is_featured', 'is_active'])]
+#[Fillable(['title', 'organizer_name', 'category', 'description', 'cover_path', 'starts_at', 'ends_at', 'is_permanent', 'weekly_schedule', 'venue_name', 'address', 'city', 'state', 'latitude', 'longitude', 'is_featured', 'is_active'])]
 class MapEvent extends Model
 {
     /** @use HasFactory<MapEventFactory> */
@@ -36,7 +36,35 @@ class MapEvent extends Model
 
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('is_active', true)->where('ends_at', '>=', now('America/Sao_Paulo'));
+        return $query->where('is_active', true)->where(fn (Builder $query): Builder => $query
+            ->where('is_permanent', true)
+            ->orWhere('ends_at', '>=', now('America/Sao_Paulo')));
+    }
+
+    public function getScheduleLabelAttribute(): string
+    {
+        if (! $this->is_permanent) {
+            return $this->starts_at?->locale('pt_BR')->translatedFormat('d M Y, H:i') ?? '';
+        }
+
+        $days = [
+            'monday' => 'Segunda-feira',
+            'tuesday' => 'Terça-feira',
+            'wednesday' => 'Quarta-feira',
+            'thursday' => 'Quinta-feira',
+            'friday' => 'Sexta-feira',
+            'saturday' => 'Sábado',
+            'sunday' => 'Domingo',
+        ];
+        $schedule = collect($this->weekly_schedule ?? [])->map(function (array $slot) use ($days): string {
+            $day = $days[$slot['day'] ?? ''] ?? null;
+            $start = $slot['start_time'] ?? null;
+            $end = $slot['end_time'] ?? null;
+
+            return $day && $start && $end ? "$day, ".substr($start, 0, 5).' às '.substr($end, 0, 5) : '';
+        })->filter()->implode('; ');
+
+        return $schedule !== '' ? 'Permanente · '.$schedule : 'Permanente · horários a confirmar';
     }
 
     public function getPublicUrlAttribute(): string
@@ -81,6 +109,8 @@ class MapEvent extends Model
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'is_permanent' => 'boolean',
+            'weekly_schedule' => 'array',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
         ];

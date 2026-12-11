@@ -9,7 +9,10 @@ use Closure;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -21,6 +24,14 @@ class MapEventForm
 {
     public static function withCoordinates(array $data): array
     {
+        if ($data['is_permanent'] ?? false) {
+            $data['starts_at'] = null;
+            $data['ends_at'] = null;
+            $data['weekly_schedule'] = array_values($data['weekly_schedule'] ?? []);
+        } else {
+            $data['weekly_schedule'] = null;
+        }
+
         [$data['latitude'], $data['longitude']] = MapEvent::parseCoordinates($data['coordinates']) ?? [null, null];
         unset($data['coordinates']);
 
@@ -49,9 +60,25 @@ class MapEventForm
                     })->resizableImages()->columnSpanFull(),
             ])->columns(2)->columnSpanFull(),
             Section::make('Data e horário')->schema([
-                DateTimePicker::make('starts_at')->label('Início')->timezone('America/Sao_Paulo')->seconds(false)->required(),
-                DateTimePicker::make('ends_at')->label('Fim')->timezone('America/Sao_Paulo')->seconds(false)->required()
+                Toggle::make('is_permanent')->label('Evento permanente')->default(false)->live()
+                    ->helperText('Eventos permanentes permanecem publicados até serem desativados.'),
+                DateTimePicker::make('starts_at')->label('Início')->timezone('America/Sao_Paulo')->seconds(false)
+                    ->required(fn (Get $get): bool => ! $get('is_permanent'))->visible(fn (Get $get): bool => ! $get('is_permanent')),
+                DateTimePicker::make('ends_at')->label('Fim')->timezone('America/Sao_Paulo')->seconds(false)
+                    ->required(fn (Get $get): bool => ! $get('is_permanent'))->visible(fn (Get $get): bool => ! $get('is_permanent'))
                     ->after('starts_at')->validationMessages(['after' => 'O fim deve ser posterior ao início.']),
+                Repeater::make('weekly_schedule')->label('Dias e horários')->defaultItems(0)
+                    ->helperText('Opcional. Deixe vazio para mostrar “horários a confirmar”. Adicione uma linha para cada dia ou faixa de horário.')
+                    ->schema([
+                        Select::make('day')->label('Dia da semana')->options([
+                            'monday' => 'Segunda-feira', 'tuesday' => 'Terça-feira', 'wednesday' => 'Quarta-feira',
+                            'thursday' => 'Quinta-feira', 'friday' => 'Sexta-feira', 'saturday' => 'Sábado', 'sunday' => 'Domingo',
+                        ])->required(),
+                        TimePicker::make('start_time')->label('Início')->seconds(false)->required(),
+                        TimePicker::make('end_time')->label('Fim')->seconds(false)->required()->after('start_time')
+                            ->validationMessages(['after' => 'O horário final deve ser posterior ao inicial.']),
+                    ])->columns(3)->addActionLabel('Adicionar dia e horário')->columnSpanFull()
+                    ->visible(fn (Get $get): bool => (bool) $get('is_permanent')),
             ])->columns(2)->columnSpanFull(),
             Section::make('Local no mapa')->description('Informe o endereço para o público e cole as coordenadas copiadas do Google Maps.')
                 ->schema([

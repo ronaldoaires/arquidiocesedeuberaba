@@ -26,18 +26,18 @@
         <div class="mb-6 flex flex-wrap items-end justify-between gap-5">
             <div>
                 <h2 id="map-events-heading" class="section-title">Eventos</h2>
-                <p class="mt-3 max-w-2xl text-base text-[#495057]">Veja os próximos eventos e escolha um marcador para abrir os detalhes.</p>
+                <p class="mt-3 max-w-2xl text-base text-[#495057]">Veja os próximos eventos e os permanentes. Escolha um marcador para abrir os detalhes.</p>
             </div>
             <a href="{{ route('site.map-events.index') }}" class="solid-red-button inline-flex min-h-11 items-center gap-2 px-5 py-2.5">Ver todos os eventos</a>
         </div>
         <div class="grid overflow-hidden rounded-lg border border-[#dee2e6] bg-white lg:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)]">
             <div class="relative min-h-[380px] bg-[#e9ecef]">
-                <div data-event-map-canvas class="h-[420px] w-full lg:h-[500px]" aria-label="Mapa dos próximos eventos"></div>
+                <div data-event-map-canvas class="h-[420px] w-full lg:h-[500px]" aria-label="Mapa dos eventos disponíveis"></div>
             </div>
             <div class="flex min-h-0 flex-col border-t border-[#dee2e6] lg:border-t-0 lg:border-l">
                 <div class="border-b border-[#dee2e6] p-5">
-                    <h3 class="text-xl font-bold text-[#212529]">Próximos eventos</h3>
-                    <p class="mt-1 text-sm text-[#6c757d]">Ativos e ainda não encerrados</p>
+                    <h3 class="text-xl font-bold text-[#212529]">Eventos disponíveis</h3>
+                    <p class="mt-1 text-sm text-[#6c757d]">Ativos, permanentes ou ainda não encerrados</p>
                     <button type="button" data-use-location class="outline-red-button mt-4 inline-flex min-h-11 items-center gap-2 px-4 py-2"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Ver perto de mim</button>
                     <p data-location-status role="status" class="mt-2 text-sm text-[#495057]" aria-live="polite">A localização só é solicitada se você escolher esta opção.</p>
                 </div>

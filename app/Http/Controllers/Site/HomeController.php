@@ -28,7 +28,7 @@ class HomeController extends Controller
             'videos' => app(VideoFeed::class)->get()->take(4),
             'instituteCategories' => $ready ? InstituteCategory::published()->orderBy('id')->get() : collect(),
             'awards' => $ready ? Award::published()->orderBy('name')->get() : collect(),
-            'mapEvents' => Schema::hasTable('map_events') ? MapEvent::published()->orderByDesc('is_featured')->orderBy('starts_at')->limit(30)->get() : collect(),
+            'mapEvents' => Schema::hasTable('map_events') ? MapEvent::published()->orderByDesc('is_featured')->orderBy('is_permanent')->orderBy('starts_at')->orderBy('id')->limit(30)->get() : collect(),
         ]);
     }
 }

@@ -12,12 +12,12 @@ use App\Models\User;
 use App\Services\ContentDashboard;
 use App\Services\ContentViewAnalytics;
 use Filament\Facades\Filament;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
 
-uses(DatabaseMigrations::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->actingAs(User::factory()->create(['is_active' => true, 'legacy_level' => 3]));
@@ -96,6 +96,67 @@ it('rejects invalid coordinates and a finish before the start', function (): voi
     ])->call('create')->assertHasFormErrors(['coordinates', 'ends_at']);
 
     expect(MapEvent::count())->toBe(0);
+});
+
+it('requires dates for a dated event and saves a permanent weekly schedule without dates', function (): void {
+    $fields = [
+        'title' => 'Atendimento comunitário',
+        'address' => 'Praça Rui Barbosa, Centro',
+        'city' => 'Uberaba',
+        'state' => 'MG',
+        'coordinates' => '-19.7477, -47.9319',
+    ];
+
+    Livewire::test(CreateMapEvent::class)->fillForm($fields)->call('create')
+        ->assertHasFormErrors(['starts_at', 'ends_at']);
+
+    Livewire::test(CreateMapEvent::class)->fillForm($fields + [
+        'is_permanent' => true,
+        'weekly_schedule' => [['day' => 'monday', 'start_time' => '09:00', 'end_time' => '12:00']],
+    ])->call('create')->assertHasNoFormErrors();
+
+    $record = MapEvent::sole();
+    expect($record->is_permanent)->toBeTrue()
+        ->and($record->starts_at)->toBeNull()
+        ->and($record->ends_at)->toBeNull()
+        ->and($record->schedule_label)->toBe('Permanente · Segunda-feira, 09:00 às 12:00');
+
+    Livewire::test(EditMapEvent::class, ['record' => $record->id])->fillForm([
+        'is_permanent' => false,
+        'starts_at' => '2026-12-11 09:00:00',
+        'ends_at' => '2026-12-11 12:00:00',
+    ])->call('save')->assertHasNoFormErrors();
+
+    expect($record->fresh()->weekly_schedule)->toBeNull()
+        ->and($record->fresh()->is_permanent)->toBeFalse();
+
+    Livewire::test(EditMapEvent::class, ['record' => $record->id])->fillForm([
+        'is_permanent' => true,
+        'weekly_schedule' => [],
+    ])->call('save')->assertHasNoFormErrors();
+
+    expect($record->fresh()->starts_at)->toBeNull()
+        ->and($record->fresh()->ends_at)->toBeNull()
+        ->and($record->fresh()->schedule_label)->toBe('Permanente · horários a confirmar');
+});
+
+it('rejects an incomplete or reversed weekly time slot', function (): void {
+    $fields = [
+        'title' => 'Atendimento comunitário',
+        'address' => 'Praça Rui Barbosa, Centro',
+        'city' => 'Uberaba',
+        'state' => 'MG',
+        'coordinates' => '-19.7477, -47.9319',
+        'is_permanent' => true,
+    ];
+
+    Livewire::test(CreateMapEvent::class)->fillForm($fields + [
+        'weekly_schedule' => [['day' => 'monday', 'start_time' => '18:00', 'end_time' => '10:00']],
+    ])->call('create')->assertHasFormErrors(['weekly_schedule.0.end_time']);
+
+    Livewire::test(CreateMapEvent::class)->fillForm($fields + [
+        'weekly_schedule' => [['day' => 'monday', 'start_time' => '09:00']],
+    ])->call('create')->assertHasFormErrors(['weekly_schedule.0.end_time']);
 });
 
 it('reloads and edits the same map point without changing its slug', function (): void {

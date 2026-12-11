@@ -25,10 +25,12 @@ class MapEventsTable
             ImageColumn::make('cover_path')->label('Imagem')->disk('public')->visibility('public')->imageHeight(48),
             TextColumn::make('title')->label('Título')->searchable()->sortable()->wrap(),
             TextColumn::make('city')->label('Cidade')->searchable()->sortable(),
-            TextColumn::make('starts_at')->label('Início')->dateTime('d/m/Y H:i')->sortable(),
-            TextColumn::make('ends_at')->label('Fim')->dateTime('d/m/Y H:i')->sortable(),
+            TextColumn::make('starts_at')->label('Início')->state(fn (MapEvent $record): string => $record->is_permanent ? 'Permanente' : $record->starts_at?->format('d/m/Y H:i') ?? '')->sortable(),
+            TextColumn::make('ends_at')->label('Fim')->state(fn (MapEvent $record): string => $record->is_permanent ? 'Sem data final' : $record->ends_at?->format('d/m/Y H:i') ?? '')->sortable(),
+            TextColumn::make('schedule_label')->label('Programação')
+                ->state(fn (MapEvent $record): string => $record->is_permanent ? $record->schedule_label : '—')->wrap(),
             TextColumn::make('event_status')->label('Situação')
-                ->state(fn (MapEvent $record): string => $record->ends_at->isPast() ? 'Encerrado' : ($record->is_active ? 'Ativo' : 'Inativo'))
+                ->state(fn (MapEvent $record): string => ! $record->is_active ? 'Inativo' : (! $record->is_permanent && $record->ends_at?->isPast() ? 'Encerrado' : 'Ativo'))
                 ->badge()->color(fn (string $state): string => match ($state) {
                     'Ativo' => 'success', 'Encerrado' => 'gray', default => 'danger',
                 }),

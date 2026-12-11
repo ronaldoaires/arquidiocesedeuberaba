@@ -16,8 +16,12 @@
             <aside class="self-start rounded-lg border border-[#dee2e6] bg-[#f8f9fa] p-5">
                 <h2 class="text-xl font-bold text-[#212529]">Quando e onde</h2>
                 <dl class="mt-5 space-y-5 text-[#212529]">
-                    <div><dt class="font-bold">Início</dt><dd><time datetime="{{ $record->starts_at->toIso8601String() }}">{{ $record->starts_at->locale('pt_BR')->translatedFormat('d M Y, H:i') }}</time></dd></div>
-                    <div><dt class="font-bold">Fim</dt><dd><time datetime="{{ $record->ends_at->toIso8601String() }}">{{ $record->ends_at->locale('pt_BR')->translatedFormat('d M Y, H:i') }}</time></dd></div>
+                    @if($record->is_permanent)
+                        <div><dt class="font-bold">Programação</dt><dd>{{ $record->schedule_label }}</dd></div>
+                    @else
+                        <div><dt class="font-bold">Início</dt><dd><time datetime="{{ $record->starts_at->toIso8601String() }}">{{ $record->starts_at->locale('pt_BR')->translatedFormat('d M Y, H:i') }}</time></dd></div>
+                        <div><dt class="font-bold">Fim</dt><dd><time datetime="{{ $record->ends_at->toIso8601String() }}">{{ $record->ends_at->locale('pt_BR')->translatedFormat('d M Y, H:i') }}</time></dd></div>
+                    @endif
                     <div><dt class="font-bold">Local</dt><dd>@if($record->venue_name){{ $record->venue_name }}<br>@endif{{ $record->address }}<br>{{ $record->city }}/{{ $record->state }}</dd></div>
                 </dl>
                 <a class="button mt-6 inline-flex w-full items-center justify-center gap-2" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ rawurlencode($record->latitude.','.$record->longitude) }}" target="_blank" rel="noopener"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Como chegar ao evento</a>

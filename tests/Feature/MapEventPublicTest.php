@@ -52,6 +52,32 @@ it('opens a map event detail and hides it after the finish or deactivation', fun
     $this->get($event->public_url)->assertNotFound();
 });
 
+it('shows permanent events without dates and hides them when deactivated', function (): void {
+    $record = MapEvent::factory()->create([
+        'title' => 'Atendimento permanente',
+        'is_permanent' => true,
+        'starts_at' => null,
+        'ends_at' => null,
+        'weekly_schedule' => [['day' => 'tuesday', 'start_time' => '09:00', 'end_time' => '12:00']],
+    ]);
+    $unscheduled = MapEvent::factory()->create([
+        'title' => 'Espaço permanente',
+        'is_permanent' => true,
+        'starts_at' => null,
+        'ends_at' => null,
+    ]);
+
+    $this->get(route('site.home'))->assertOk()->assertSee('Atendimento permanente')
+        ->assertSee('Permanente · Terça-feira, 09:00 às 12:00');
+    $this->get(route('site.map-events.index'))->assertOk()->assertSee('Atendimento permanente')
+        ->assertSee('Permanente · horários a confirmar');
+    $this->get($record->public_url)->assertOk()->assertSee('Permanente · Terça-feira, 09:00 às 12:00');
+    $this->get($unscheduled->public_url)->assertOk()->assertSee('Permanente · horários a confirmar');
+
+    $record->update(['is_active' => false]);
+    $this->get($record->public_url)->assertNotFound();
+});
+
 it('filters the complete list and orders nearby results by distance', function (): void {
     MapEvent::factory()->create(['title' => 'Feira de Uberaba', 'city' => 'Uberaba', 'category' => 'Cultural', 'is_featured' => true, 'latitude' => -19.75, 'longitude' => -47.93]);
     MapEvent::factory()->create(['title' => 'Corrida de Araxá', 'city' => 'Araxá', 'category' => 'Esportivo', 'latitude' => -19.59, 'longitude' => -46.94]);

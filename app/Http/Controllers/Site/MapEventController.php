@@ -42,7 +42,7 @@ class MapEventController extends Controller
         if ($hasLocation) {
             $this->orderByDistance($query, (float) $filters['latitude'], (float) $filters['longitude']);
         } else {
-            $query->orderByDesc('is_featured')->orderBy('starts_at');
+            $query->orderByDesc('is_featured')->orderBy('is_permanent')->orderBy('starts_at')->orderBy('id');
         }
 
         $records = $query->paginate(12)->withQueryString();
@@ -100,6 +100,6 @@ class MapEventController extends Controller
         return $query->orderByRaw(
             '((latitude - ?) * (latitude - ?) + ((longitude - ?) * ?) * ((longitude - ?) * ?))',
             [$latitude, $latitude, $longitude, $longitudeScale, $longitude, $longitudeScale],
-        )->orderBy('starts_at');
+        )->orderBy('is_permanent')->orderBy('starts_at')->orderBy('id');
     }
 }
